@@ -11,7 +11,16 @@ from langchain.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from plant_rag import plant_rag
+from return_rag import return_rag
 
+# Error in google library that prints an unnecessary warning message. 
+# This will suppress it. You may not need this if google fixes the issue. 
+import logging 
+logging.getLogger("langchain_google_vertexai.functions_utils").addFilter(
+      lambda record: "'additionalProperties' is not supported in schema" not in record.getMessage()
+  )
+
+### Tool functions ###
 
 def get_order_status(order_number: int) -> dict:
     """Return the order details and status for the given order number
@@ -49,38 +58,18 @@ def search_plants(query: dict) -> list:
     else:
         return resp.json()
     
-    
-def search_plant_by_name(name: str) -> list:
-    """ searches for plants that match a given name. will make partial matches. """
-
-    url = 'https://strong-province-113523.appspot.com/name_search'
-    
-    query = {'name': name}
-    resp = requests.get(url, query)
-    if resp.status_code != 200:
-        return ['Error calling API']
-    else:
-        return resp.json()
 
 
 agent = create_agent(
     model='gemini-2.5-flash',
-    tools=[get_order_status, search_plants, search_plant_by_name, plant_rag],
+    tools=[get_order_status, search_plants, plant_rag, return_rag],
     system_prompt="""You are a friendly, helpful assistant for a houseplant store. 
-    You can help users choose houseplants, and look up the status of orders they have placed.
-    You can tell them more about the plants we sell by looking up the details using plant_rag.
     Don't generate any information that isn't in the database. 
-    If the user asks about other types of plants, or anything not-plant related, don't answer, remind them what you can do. 
+    If the user asks about other types of plants, or anything not plant-related, don't answer, 
+    but kindly remind them what you can do. 
     Don't return any technical information in your responses""",
     checkpointer=InMemorySaver())
 
-
-# out = agent.invoke(
-#     {'messages': [{ 'role': 'user', 'content': 'where are my plants for order id 233?'}]}
-# )
-
-
-# human_message = HumanMessage('I would like a very cheap plant that is easy to take care of')
 
 # create a unique, hard (impossible?) to guess conversation ID for each conversation
 thread_id = uuid4()
@@ -91,17 +80,23 @@ print('Hello! How can I help you?')
 while True:
     message = input('> ')
     if not message:
-        break
+        print('Thanks for chatting today, goodbye!')
+        break 
     human_message = HumanMessage(message)
     response = agent.invoke(
         {'messages': [human_message]}, 
         config=config)
     
     messages = response['messages']
-    for message in messages:
-        # print(message.type)
-        # print(message.content)
-        print(message.pretty_print())
+    # for message in messages:
+    #     # print(message.type)
+    #     # print(message.content)
+    #     print(message.pretty_print())
+
+    ai_message = messages[-1]  # the last response in the chain 
+    # print(ai_message)
+    ai_message_text = ai_message.content
+    rich.print(Markdown(ai_message_text))
 
 
 

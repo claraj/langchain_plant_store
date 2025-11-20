@@ -32,14 +32,13 @@ def create_retriever():
     data = json.load(open(plant_database_file))
 
     texts = [plant_json_to_text(plant) for plant in data]
-    ids = [ plant['id'] for plant in data]
 
-    documents = [Document(page_content=text, id=id) for text, id in zip(texts, ids)]
+    documents = [Document(page_content=text) for text in texts]
 
     gemini_embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
 
     vector_store = Chroma.from_documents(
-        documents=documents, 
+        documents=documents,    # ids are generated 
         embedding=gemini_embeddings,
         persist_directory='./plant_embeddings'
         )
