@@ -9,8 +9,7 @@ from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 from langchain.tools import tool 
 
-# Need a GOOGLE_API_KEY environment variable (won't find GEMINI_API_KEY)
-# Your Google API key should have billing enabled. 
+GEMINI_KEY = os.environ.get('GEMINI_API_KEY')
 
 plant_database_file = os.path.join('plant_database', 'plants.json')
 
@@ -35,7 +34,7 @@ def create_retriever():
 
     documents = [Document(page_content=text) for text in texts]
 
-    gemini_embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    gemini_embeddings = GoogleGenerativeAIEmbeddings(model='models/embedding-001', google_api_key=GEMINI_KEY)
 
     vector_store = Chroma.from_documents(
         documents=documents,    # ids are generated 

@@ -9,9 +9,8 @@ from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 from langchain.tools import tool 
 
-# Need a GOOGLE_API_KEY environment variable (won't find GEMINI_API_KEY)
-# Your Google API key should have billing enabled. 
-
+GEMINI_KEY = os.environ.get('GEMINI_API_KEY')
+print(GEMINI_KEY)
 refund_policy_document = os.path.join('policy_documents', 'return_policy_document.md')
 
 def create_retriever():
@@ -25,7 +24,7 @@ def create_retriever():
     documents = markdown_splitter.split_text(policy_document)
 
 
-    gemini_embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+    gemini_embeddings = GoogleGenerativeAIEmbeddings(model='models/embedding-001', google_api_key=GEMINI_KEY)
 
     vector_store = Chroma.from_documents(
         documents=documents,  # IDs added automatically 
@@ -44,7 +43,7 @@ def create_retriever():
     # for res in results:
     #     print(f"{res.page_content}\n")
 
-    retriever = vector_store.as_retriever(search_type='mmr', search_kwargs={'k': 3, 'fetch_k': 10}) 
+    retriever = vector_store.as_retriever(search_type='similarity', search_kwargs={'k': 3, 'fetch_k': 10}) 
     return retriever
 
 
